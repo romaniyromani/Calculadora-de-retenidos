@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calculadora de Liberación de Paquetes (UY) — ROMANI & ROMANI</title>
+  <style>
+    :root{--bg:#0f172a;--panel:#111827;--muted:#94a3b8;--text:#e5e7eb;--accent:#22c55e;--accent-2:#3b82f6;--danger:#ef4444;--border:#1f2937}
+    html,body{height:100%}
+    body{margin:0;background: radial-gradient(1200px 800px at 10% -10%, #1f2937 0%, rgba(31,41,55,0) 60%),
+                               radial-gradient(800px 600px at 100% -10%, #0ea5e9 0%, rgba(14,165,233,0) 45%),
+                               var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Arial,sans-serif}
+    .container{max-width:1100px;margin:auto;padding:32px}
+    .grid{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+    .card{background:rgba(17,24,39,.9);border:1px solid var(--border);border-radius:16px;padding:20px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+    h1{font-size:28px;margin:0 0 6px}
+    .brand{display:flex;align-items:center;gap:10px;margin:10px 0 22px}
+    .chip{padding:6px 10px;border-radius:999px;background:#0b1220;border:1px solid #334155;color:#93c5fd;font-weight:700;font-size:12px}
+    .sub{color:var(--muted);margin:0 0 18px}
+    .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+    input{width:100%;background:#0b1220;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:12px 12px;font-size:16px;outline:none}
+    input:focus{border-color:#2563eb;box-shadow:0 0 0 3px rgba(37,99,235,.25)}
+    .inline{display:flex;gap:12px;flex-wrap:wrap}
+    .pill{display:flex;align-items:center;gap:8px;background:#0b1220;border:1px solid var(--border);padding:8px 12px;border-radius:999px}
+    .actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+    button{border:0;border-radius:12px;padding:12px 14px;font-size:15px;font-weight:600;color:white;cursor:pointer}
+    .primary{background:linear-gradient(90deg,var(--accent),#16a34a)}
+    .secondary{background:linear-gradient(90deg,var(--accent-2),#2563eb)}
+    .ghost{background:#0b1220;color:var(--text);border:1px solid var(--border)}
+    .danger{background:linear-gradient(90deg,var(--danger),#b91c1c)}
+    .muted{color:var(--muted)}
+    .result{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;background:#0b1220;border:1px dashed #334155;border-radius:12px;padding:14px}
+    .result h3{margin:0 0 8px}
+    .total{font-size:28px;font-weight:800}
+    .footer{margin-top:24px;color:#9ca3af;font-size:12px}
+    .hidden{display:none}
+    @media (max-width:900px){.grid{grid-template-columns:1fr}}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Calculadora de Liberación de Paquetes (UY)</h1>
+    <div class="brand"><span class="chip">Referencia: ROMANI & ROMANI</span><span class="muted">Flujo simplificado para franquicia / tributar</span></div>
+
+    <div class="grid">
+      <!-- ENTRADA -->
+      <section class="card" aria-labelledby="entrada">
+        <h2 id="entrada">Parámetros</h2>
+
+        <div class="inline" role="radiogroup" aria-label="Modalidad">
+          <span class="muted">Modalidad:</span>
+          <label class="pill"><input type="radio" name="mode" value="franquicia" checked> Franquicia</label>
+          <label class="pill"><input type="radio" name="mode" value="tributar"> Tributar</label>
+        </div>
+
+        <div style="height:8px"></div>
+
+        <div class="row">
+          <div>
+            <label for="invoice">Valor factura (USD)</label>
+            <input id="invoice" type="number" step="0.01" inputmode="decimal" placeholder="Ej: 120.50">
+          </div>
+          <div>
+            <label for="arrival">Fecha de arribo</label>
+            <input id="arrival" type="date">
+          </div>
+        </div>
+
+        <div class="row">
+          <div>
+            <label for="tcu">TCU (auto según días)</label>
+            <input id="tcu" type="number" step="0.01" inputmode="decimal" value="0" readonly>
+          </div>
+          <div>
+            <label for="honor">Honorarios (USD)</label>
+            <input id="honor" type="number" step="0.01" inputmode="decimal" value="0">
+          </div>
+        </div>
+
+        <div class="row" id="fx-row">
+          <div>
+            <label for="fx">Tipo de cambio USD→UYU <span class="muted">(solo si tributa)</span></label>
+            <input id="fx" type="number" step="0.01" inputmode="decimal" placeholder="Ej: 45.00">
+          </div>
+          <div>
+            <label for="nota" class="muted">Regla TCU</label>
+            <input id="nota" value="≤ 44 días: USD 30 | ≥ 45 días: USD 120" readonly>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button class="primary" id="calc">Calcular</button>
+          <button class="secondary" id="guardar">Guardar predeterminados</button>
+          <button class="ghost" id="share">Compartir enlace</button>
+          <button class="ghost" id="limpiar">Limpiar</button>
+          <button class="danger" id="reset">Restablecer todo</button>
+        </div>
+      </section>
+
+      <!-- RESULTADOS -->
+      <section class="card" aria-labelledby="resultado">
+        <h2 id="resultado">Resultados</h2>
+        <div class="result" id="out">
+          <h3 class="muted">Completá los campos y hacé clic en <strong>Calcular</strong>.</h3>
+        </div>
+      </section>
+    </div>
+
+    <div class="footer"⚠️ Herramienta informativa. Asumimos que 44 días cuenta como tramo bajo (USD 30). Verificá normativa y costos reales. — ROMANI & ROMANI</div>
+  </div>
+
+  <script>
+    const $ = (q)=>document.querySelector(q);
+    const $$ = (q)=>Array.from(document.querySelectorAll(q));
+    const fmtUSD = new Intl.NumberFormat('es-UY',{style:'currency',currency:'USD',maximumFractionDigits:2});
+    const fmtUYU = new Intl.NumberFormat('es-UY',{style:'currency',currency:'UYU',maximumFractionDigits:0});
+
+    function daysSince(dateStr){
+      if(!dateStr) return null;
+      const today = new Date();
+      const d = new Date(dateStr+ 'T00:00:00');
+      const ms = today.setHours(0,0,0,0) - d.getTime();
+      return Math.floor(ms/86400000);
+    }
+
+    function autoTCU(){
+      const d = daysSince($('#arrival').value);
+      let tcu = 0;
+      if(d!==null){ tcu = d >= 45 ? 120 : 30; }
+      $('#tcu').value = tcu.toFixed(2);
+    }
+    $('#arrival').addEventListener('change', autoTCU);
+
+    function loadDefaults(){
+      const raw = localStorage.getItem('calcUY.RR.defaults');
+      if(!raw) return;
+      try{
+        const v = JSON.parse(raw);
+        $$('input[name="mode"]').forEach(r=>r.checked = (r.value===v.mode));
+        $('#invoice').value = v.invoice || '';
+        $('#arrival').value = v.arrival || '';
+        $('#honor').value = v.honor ?? 0;
+        $('#fx').value = v.fx || '';
+        autoTCU();
+      }catch{}
+    }
+
+    function saveDefaults(){
+      const v = getVals();
+      localStorage.setItem('calcUY.RR.defaults', JSON.stringify(v));
+      toast('Predeterminados guardados 💾');
+    }
+
+    function clearInputs(){
+      ['invoice','arrival','fx','honor'].forEach(id=>$('#'+id).value='');
+      $('#tcu').value = '0.00';
+      $$('input[name="mode"]').forEach(r=>r.checked = r.value==='franquicia');
+      $('#out').innerHTML = '<h3 class="muted">Completá los campos y hacé clic en <strong>Calcular</strong>.</h3>';
+    }
+
+    function getVals(){
+      const mode = $$('input[name="mode"]').find(r=>r.checked)?.value || 'franquicia';
+      return { mode,
+        invoice: +$('#invoice').value || 0,
+        arrival: $('#arrival').value || '',
+        tcu: +$('#tcu').value || 0,
+        honor: +$('#honor').value || 0,
+        fx: +$('#fx').value || 0,
+      };
+    }
+
+    function calc(){
+      autoTCU();
+      const v = getVals();
+      const errs = [];
+      if (!v.arrival) errs.push('Ingresá la fecha de arribo.');
+      if (v.mode==='tributar' && (!v.invoice || !v.fx)) errs.push('Si tributa: ingresá factura (USD) y tipo de cambio.');
+      if (errs.length){ $('#out').innerHTML = `<p style="color:#fca5a5">${errs.join('<br>')}</p>`; return; }
+
+      const totalUSD = (v.tcu + v.honor);
+
+      if (v.mode==='franquicia'){
+        const html = `
+          <div class="inline" style="align-items:center;gap:10px;margin-bottom:6px">
+            <span class="chip">FRANQUICIA</span>
+            <span class="chip" style="color:#34d399">NO TRIBUTA</span>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:8px 0 12px;font-weight:700">
+            <div>Concepto</div><div>Monto (USD)</div><div>Notas</div>
+          </div>
+          ${row('TCU', fmtUSD.format(v.tcu), reglaTCU(v.arrival))}
+          ${row('Honorarios', fmtUSD.format(v.honor), 'Ingreso manual')}
+          <hr style="border:0;border-top:1px dashed #334155;margin:12px 0">
+          <div>
+            <div class="muted">TOTAL COTIZACIÓN (USD)</div>
+            <div class="total">${fmtUSD.format(totalUSD)}</div>
+          </div>
+          <div class="actions" style="margin-top:14px">
+            <button class="ghost" onclick="window.print()">Imprimir / Guardar PDF</button>
+            <button class="ghost" id="copiar">Copiar resumen</button>
+          </div>`;
+        $('#out').innerHTML = html;
+        bindCopy(`Modalidad: FRANQUICIA
+NO TRIBUTA
+TCU: USD ${v.tcu.toFixed(2)}
+Honorarios: USD ${v.honor.toFixed(2)}
+TOTAL COTIZACIÓN: USD ${totalUSD.toFixed(2)}`);
+        return;
+      }
+
+      // TRIBUTAR
+      const tribUSD = v.invoice * 0.60;
+      const tribUYU = Math.round(tribUSD * v.fx);
+
+      const html = `
+        <div class="inline" style="align-items:center;gap:10px;margin-bottom:6px">
+          <span class="chip">TRIBUTAR</span>
+          <span class="muted">60% sobre factura en UYU</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:8px 0 12px;font-weight:700">
+          <div>Concepto</div><div>Monto</div><div>Notas</div>
+        </div>
+        ${row('TCU', fmtUSD.format(v.tcu), reglaTCU(v.arrival))}
+        ${row('Honorarios', fmtUSD.format(v.honor), 'Ingreso manual')}
+        ${row('Tributos (UYU)', fmtUYU.format(tribUYU), `Factura USD ${v.invoice.toFixed(2)} × 60% × FX ${v.fx.toFixed(2)}`)}
+        <hr style="border:0;border-top:1px dashed #334155;margin:12px 0">
+        <div class="row">
+          <div>
+            <div class="muted">TOTAL COTIZACIÓN (USD)</div>
+            <div class="total">${fmtUSD.format(totalUSD)}</div>
+          </div>
+          <div>
+            <div class="muted">TOTAL TRIBUTOS (UYU)</div>
+            <div class="total">${fmtUYU.format(tribUYU)}</div>
+          </div>
+        </div>
+        <div class="actions" style="margin-top:14px">
+          <button class="ghost" onclick="window.print()">Imprimir / Guardar PDF</button>
+          <button class="ghost" id="copiar">Copiar resumen</button>
+        </div>`;
+      $('#out').innerHTML = html;
+      bindCopy(`Modalidad: TRIBUTAR
+Factura: USD ${v.invoice.toFixed(2)}
+TCU: USD ${v.tcu.toFixed(2)}
+Honorarios: USD ${v.honor.toFixed(2)}
+TOTAL COTIZACIÓN (USD): ${totalUSD.toFixed(2)}
+TRIBUTOS (UYU): ${tribUYU}`);
+    }
+
+    function reglaTCU(arrival){
+      const d = daysSince(arrival);
+      if (d===null) return 'Sin fecha';
+      return d >= 45 ? `≥45 días (${d})` : `≤44 días (${d})`;
+    }
+
+    function row(name, amount, note){
+      return `<div style=\"display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin:6px 0\">`+
+             `<div>${name}</div><div>${amount}</div><div class=\"muted\">${note}</div>`+
+             `</div>`;
+    }
+
+    function bindCopy(text){
+      $('#copiar')?.addEventListener('click', ()=>{
+        navigator.clipboard.writeText(text).then(()=>toast('Resumen copiado ✅'));
+      });
+    }
+
+    function toast(msg){
+      const t = document.createElement('div');
+      t.textContent = msg;
+      t.style.position='fixed';t.style.bottom='20px';t.style.left='50%';t.style.transform='translateX(-50%)';
+      t.style.background='#111827';t.style.border='1px solid #334155';t.style.padding='10px 14px';t.style.borderRadius='12px';
+      t.style.boxShadow='0 10px 30px rgba(0,0,0,.25)';
+      document.body.appendChild(t);
+      setTimeout(()=>t.remove(),1600);
+    }
+
+    async function shareLink(){
+      const url = location.href;
+      const title = 'Calculadora ROMANI & ROMANI';
+      const text = 'Calculadora de liberación de paquetes (UY)';
+      try{
+        if (navigator.share){
+          await navigator.share({title,text,url});
+        } else {
+          await navigator.clipboard.writeText(url);
+          toast('Link copiado ✅');
+        }
+      }catch(err){ toast('No se pudo compartir'); }
+    }
+
+    // wiring
+    $('#calc').addEventListener('click', calc);
+    $('#guardar').addEventListener('click', saveDefaults);
+    $('#limpiar').addEventListener('click', clearInputs);
+    $('#reset').addEventListener('click', ()=>{localStorage.removeItem('calcUY.RR.defaults'); clearInputs(); toast('Se restableció todo');});
+    $('#share').addEventListener('click', shareLink);
+    $$('input[name="mode"]').forEach(r=>r.addEventListener('change', ()=>{
+      const isTrib = r.value==='tributar' && r.checked;
+      $('#fx-row').style.opacity = isTrib ? 1 : 0.6;
+    }));
+
+    loadDefaults();
+  </script>
+</body>
+</html>
